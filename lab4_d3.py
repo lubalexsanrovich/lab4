@@ -218,7 +218,30 @@ def to_json(obj, indent=0):
 
     return f'"{obj}"'
 
+def to_xml(obj, tag='root', indent=0):
+    space = '  ' * indent
+
+    if isinstance(obj, dict):
+        lines = [f'{space}<{tag}>']
+        for key, value in obj.items():
+            lines.append(to_xml(value, key, indent + 1))
+        lines.append(f'{space}</{tag}>')
+        return '\n'.join(lines)
+
+    if isinstance(obj, list):
+        lines = [f'{space}<{tag}>']
+        for item in obj:
+            lines.append(to_xml(item, 'item', indent + 1))
+        lines.append(f'{space}</{tag}>')
+        return '\n'.join(lines)
+
+    if isinstance(obj, int):
+        return f'{space}<{tag}>{obj}</{tag}>'
+
+    return f'{space}<{tag}>{obj}</{tag}>'
+
+
 with open('schedule.yaml', encoding="utf-8") as f:
     res = parse_yaml(f)
-    print(res)
     print(to_json(res))
+    print(to_xml(res, "schedule"))
