@@ -25,7 +25,10 @@ def token(file):                    #ТОКЕНИЗАЦИЯ
             content = content[2:].strip()
             if ':' in content:
                 key, val = content.split(':', 1)
-                tokens.append(("LIST_ITEM_KEY_VALUE", indent, (key.strip(), val.strip())))
+                if val:
+                    tokens.append(("LIST_ITEM_KEY_VALUE", indent, (key.strip(), val.strip())))
+                else:
+                    tokens.append(("LIST_ITEM_KEY", indent, key))
             else:
                 tokens.append(('LIST_ITEM', indent, content))
 
@@ -112,7 +115,47 @@ def parse_sequence(tokens, start_index, current_indent):    #ПАРСИНГ SEQU
                     d.setdefault("_items", []).extend(seq)
                 else:
                     current_index += 1
+            result.append(d)
+        elif token_type == "LIST_ITEM_KEY":
+            d = {}
+            key = value
+            current_index += 1
+            # while current_index < len(tokens) and tokens[current_index][1] > current_indent:
+            #     next_type, next_indent, next_value = tokens[current_index]
+            #     newd = {}
+            #     if next_type == "KEY_VALUE":
+            #         k, v = next_value
+            #         newd[k] = parse_value(v)
+            #         current_index += 1
+            #     elif next_type == "KEY":
+            #         k = next_value
+            #         current_index += 1
+            #         if current_index < len(tokens) and tokens[current_index][1] > next_indent:
+            #             if tokens[current_index][0] in ("LIST_ITEM", "LIST_ITEM_KEY_VALUE"):
+            #                 seq, current_index = parse_sequence(tokens, current_index, tokens[current_index][1])
+            #                 newd[k] = seq
+            #             else:
+            #                 mp, current_index = parse_map(tokens, current_index, tokens[current_index][1])
+            #                 newd[k] = mp
+            #         else:
+            #             newd[k] = None
+            #     elif next_type in ("LIST_ITEM", "LIST_ITEM_KEY_VALUE"):
+            #         seq, current_index = parse_sequence(tokens, current_index, next_indent)
 
+            #         newd.setdefault("_items", []).extend(seq)
+            #     else:
+            #         current_index += 1
+            # d[key] = newd
+            if current_index < len(tokens) and tokens[current_index][1] > current_indent:
+                # Парсим вложенную структуру как map
+                nested_map, current_index = parse_map(tokens, current_index, tokens[current_index][1])
+                d[key] = nested_map
+            else:
+                d[key] = None
+                
+            # Обрабатываем остальные ключи на том же уровне (если есть)
+            # В данном случае их не должно быть, так как subject становится вложенным словарем
+            result.append(d)
             result.append(d)
         else:
             print('not expected here')
@@ -234,7 +277,7 @@ def measure_time():
 with open('schedule.yaml', encoding="utf-8") as f:
     res = parse_yaml(f)
     print(res)
-    print(to_json(res))
+    # print(to_json(res))
 
 with open('schedule.yaml', encoding='utf-8') as f:
     hernya = f.read()
